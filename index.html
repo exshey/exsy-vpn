@@ -1,0 +1,2084 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EX-SY VPN // OVERVIEW — Аналитический портал и телеметрия сети</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #050507;
+      --bg-base: #0a0a0e;
+      --bg-card: #111116;
+      --bg-card-hover: #15151c;
+      --bg-inset: #08080b;
+
+      --border-dim: #2a1519;
+      --border-active: #451a22;
+      --border-bright: #7f1d1d;
+
+      --crimson: #ff1e42;
+      --crimson-alt: #ef4444;
+      --coral: #f87171;
+      --burgundy: #7f1d1d;
+      --burgundy-deep: #3b0a12;
+
+      --text-primary: #e5e7eb;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+
+      --glow-crimson: 0 0 15px rgba(255, 30, 66, 0.25);
+      --glow-crimson-strong: 0 0 24px rgba(255, 30, 66, 0.4);
+
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background-color: var(--bg-void);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background-color: var(--bg-void);
+      background-image:
+        linear-gradient(to right, rgba(255, 30, 66, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 30, 66, 0.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Subtle CRT / Telemetry scanline overlay */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2px,
+        rgba(0, 0, 0, 0.18) 3px
+      );
+      z-index: 9999;
+      opacity: 0.45;
+    }
+
+    ::selection {
+      background: rgba(255, 30, 66, 0.35);
+      color: #ffffff;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-void);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-active);
+      border-radius: 2px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--crimson);
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* TUI Card & Corner Brackets */
+    .tui-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 2px;
+      position: relative;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .tui-panel:hover {
+      border-color: var(--border-active);
+    }
+
+    .tui-panel-glow {
+      border-color: var(--border-active);
+      box-shadow: var(--glow-crimson);
+    }
+
+    .tui-corners::before,
+    .tui-corners::after {
+      content: "";
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      pointer-events: none;
+    }
+
+    .tui-corners::before {
+      top: -1px;
+      left: -1px;
+      border-top: 2px solid var(--crimson);
+      border-left: 2px solid var(--crimson);
+    }
+
+    .tui-corners::after {
+      bottom: -1px;
+      right: -1px;
+      border-bottom: 2px solid var(--crimson);
+      border-right: 2px solid var(--crimson);
+    }
+
+    /* Blinking indicators */
+    .led-crimson {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 1px;
+      background-color: var(--crimson);
+      box-shadow: 0 0 8px var(--crimson);
+      animation: pulse-led 1.8s infinite ease-in-out;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulse-led {
+      0%, 100% { opacity: 1; box-shadow: 0 0 10px var(--crimson); }
+      50% { opacity: 0.35; box-shadow: 0 0 3px var(--crimson); }
+    }
+
+    /* Top Status Bar */
+    .top-bar-wrapper {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(5, 5, 7, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-active);
+    }
+
+    .top-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 20px;
+      max-width: 1380px;
+      margin: 0 auto;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .brand-icon {
+      width: 22px;
+      height: 22px;
+      border: 1px solid var(--crimson);
+      display: grid;
+      place-items: center;
+      background: rgba(255, 30, 66, 0.1);
+      box-shadow: var(--glow-crimson);
+    }
+
+    .status-meta-group {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 2px;
+      color: var(--text-secondary);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+    }
+
+    .status-chip strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .status-chip.operational {
+      border-color: var(--border-active);
+      color: var(--coral);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      transition: color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--crimson);
+    }
+
+    /* Ticker Bar */
+    .ticker-bar {
+      background: var(--bg-base);
+      border-top: 1px solid var(--border-dim);
+      overflow: hidden;
+      white-space: nowrap;
+      padding: 6px 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .ticker-track {
+      display: inline-flex;
+      gap: 36px;
+      animation: ticker-scroll 42s linear infinite;
+      padding-left: 100%;
+    }
+
+    .ticker-bar:hover .ticker-track {
+      animation-play-state: paused;
+    }
+
+    .ticker-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ticker-item .val {
+      color: var(--crimson);
+      font-weight: 600;
+    }
+
+    .ticker-sep {
+      color: var(--border-bright);
+    }
+
+    @keyframes ticker-scroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* Section Headers */
+    .section {
+      padding: 44px 0;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-dim);
+      flex-wrap: wrap;
+    }
+
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--crimson);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-family: var(--font-mono);
+      font-size: clamp(20px, 2.5vw, 26px);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--text-primary);
+    }
+
+    .section-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      padding: 4px 10px;
+      border-radius: 2px;
+    }
+
+    /* Hero Section */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .hero-left {
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(160deg, var(--bg-card) 0%, #0b0b0f 100%);
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--coral);
+      background: rgba(127, 29, 29, 0.22);
+      border: 1px solid var(--border-active);
+      padding: 5px 12px;
+      border-radius: 2px;
+      width: fit-content;
+      margin-bottom: 20px;
+    }
+
+    .hero-title {
+      font-family: var(--font-mono);
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      margin-bottom: 18px;
+    }
+
+    .hero-title span.accent {
+      color: var(--crimson);
+      text-shadow: 0 0 22px rgba(255, 30, 66, 0.35);
+    }
+
+    .hero-manifesto {
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+      max-width: 60ch;
+    }
+
+    .hero-manifesto strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .hero-specs-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-dim);
+    }
+
+    .spec-mini {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-dim);
+      padding: 10px 12px;
+      border-radius: 2px;
+    }
+
+    .spec-mini-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+
+    .spec-mini-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* Hero Right Bento Telemetry */
+    .hero-bento {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: auto auto auto;
+      gap: 14px;
+    }
+
+    .bento-hero-stat {
+      grid-column: 1 / -1;
+      padding: 26px;
+      background: radial-gradient(circle at 90% 15%, rgba(255, 30, 66, 0.14), transparent 55%), var(--bg-card);
+      border-color: var(--border-active);
+      box-shadow: var(--glow-crimson);
+    }
+
+    .bento-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    .bento-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .growth-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--crimson);
+      background: rgba(255, 30, 66, 0.12);
+      border: 1px solid rgba(255, 30, 66, 0.35);
+      padding: 3px 8px;
+      border-radius: 2px;
+    }
+
+    .hero-counter-row {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .hero-counter-num {
+      font-family: var(--font-mono);
+      font-size: clamp(34px, 4.5vw, 50px);
+      font-weight: 800;
+      color: var(--crimson);
+      letter-spacing: -0.02em;
+      line-height: 1;
+      text-shadow: 0 0 20px rgba(255, 30, 66, 0.3);
+    }
+
+    .hero-counter-sub {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--coral);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-bars-strip {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 28px;
+      margin-top: 18px;
+    }
+
+    .mini-bar {
+      flex: 1;
+      background: var(--burgundy);
+      border-top: 2px solid var(--crimson);
+      transition: height 0.4s ease;
+    }
+
+    .bento-metric-card {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .bento-metric-val {
+      font-family: var(--font-mono);
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 8px 0 4px;
+    }
+
+    .bento-metric-val span.accent {
+      color: var(--crimson);
+    }
+
+    .bento-metric-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Telemetry & Charts Section */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px;
+    }
+
+    .chart-card {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chart-card.full-span {
+      grid-column: 1 / -1;
+    }
+
+    .chart-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .chart-title {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 0.04em;
+    }
+
+    .chart-subtitle {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .tab-group {
+      display: inline-flex;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-dim);
+      padding: 2px;
+      border-radius: 2px;
+    }
+
+    .tab-btn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      padding: 5px 11px;
+      cursor: pointer;
+      border-radius: 2px;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      background: rgba(255, 30, 66, 0.16);
+      color: var(--crimson);
+      border: 1px solid rgba(255, 30, 66, 0.4);
+      box-shadow: 0 0 10px rgba(255, 30, 66, 0.15);
+    }
+
+    .svg-container {
+      position: relative;
+      width: 100%;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(10, 10, 14, 0.96);
+      border: 1px solid var(--crimson);
+      box-shadow: var(--glow-crimson);
+      padding: 8px 12px;
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-primary);
+      z-index: 20;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .chart-tooltip.visible {
+      opacity: 1;
+    }
+
+    .region-kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .region-kpi {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-dim);
+      padding: 10px 12px;
+      border-radius: 2px;
+    }
+
+    .region-kpi-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .region-kpi-val {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .region-kpi-val.red {
+      color: var(--crimson);
+    }
+
+    /* Mitigation / Blocked Trackers Panel */
+    .mitigation-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .mitigation-summary {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .mitigation-big {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-active);
+      padding: 18px;
+      border-radius: 2px;
+    }
+
+    .mitigation-big-num {
+      font-family: var(--font-mono);
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--crimson);
+      line-height: 1.1;
+      margin: 6px 0;
+    }
+
+    .mitigation-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .bar-item-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+
+    .bar-item-head span.name {
+      color: var(--text-primary);
+    }
+
+    .bar-item-head span.num {
+      color: var(--coral);
+    }
+
+    .bar-track {
+      height: 10px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-dim);
+      border-radius: 1px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--burgundy) 0%, var(--crimson) 100%);
+      box-shadow: 0 0 10px rgba(255, 30, 66, 0.35);
+      width: 0%;
+      transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Architecture 4-Card Grid */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .arch-card {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .arch-card:hover {
+      background: var(--bg-card-hover);
+      box-shadow: var(--glow-crimson);
+    }
+
+    .arch-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .arch-idx {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--crimson);
+      border: 1px solid var(--border-active);
+      padding: 2px 7px;
+      background: rgba(255, 30, 66, 0.08);
+    }
+
+    .arch-title {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+    }
+
+    .arch-desc {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    .arch-tech-list {
+      list-style: none;
+      border-top: 1px solid var(--border-dim);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .arch-tech-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .arch-tech-list li strong {
+      color: var(--coral);
+      font-weight: 500;
+    }
+
+    /* Node Registry Table */
+    .table-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-dim);
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-dim);
+      padding: 6px 12px;
+      border-radius: 2px;
+      min-width: 250px;
+    }
+
+    .search-box:focus-within {
+      border-color: var(--crimson);
+      box-shadow: var(--glow-crimson);
+    }
+
+    .search-box span {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--crimson);
+    }
+
+    .search-box input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      width: 100%;
+    }
+
+    .search-box input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.registry-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-align: left;
+    }
+
+    .registry-table th {
+      padding: 12px 18px;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: var(--bg-inset);
+      border-bottom: 1px solid var(--border-active);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .registry-table th:hover {
+      color: var(--crimson);
+    }
+
+    .registry-table td {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border-dim);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .registry-table tbody tr {
+      transition: background-color 0.15s ease;
+    }
+
+    .registry-table tbody tr:hover {
+      background: rgba(255, 30, 66, 0.05);
+    }
+
+    .node-country {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .node-dc {
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .load-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 140px;
+    }
+
+    .load-bar {
+      flex: 1;
+      height: 6px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-dim);
+      overflow: hidden;
+    }
+
+    .load-fill {
+      height: 100%;
+      background: var(--crimson);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border: 1px solid var(--border-active);
+      background: rgba(255, 30, 66, 0.08);
+      color: var(--coral);
+      border-radius: 2px;
+    }
+
+    /* Access Tiers */
+    .tiers-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .tier-card {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .tier-card.featured {
+      border-color: var(--crimson);
+      box-shadow: var(--glow-crimson);
+      background: linear-gradient(180deg, rgba(255, 30, 66, 0.07) 0%, var(--bg-card) 45%);
+    }
+
+    .tier-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .tier-name {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 0.05em;
+    }
+
+    .tier-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 3px 8px;
+      border: 1px solid var(--border-active);
+      color: var(--crimson);
+      background: rgba(255, 30, 66, 0.1);
+    }
+
+    .tier-price {
+      font-family: var(--font-mono);
+      font-size: 34px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+
+    .tier-price span {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .tier-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-dim);
+    }
+
+    .tier-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 24px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .tier-features li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .tier-features li::before {
+      content: "[+]";
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--crimson);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .tier-footer-spec {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--bg-inset);
+      border: 1px solid var(--border-dim);
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tier-footer-spec strong {
+      color: var(--coral);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border-active);
+      background: var(--bg-base);
+      padding: 32px 0 42px;
+      margin-top: 32px;
+    }
+
+    .footer-grid {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .disclaimer-box {
+      max-width: 720px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-active);
+      padding: 14px 18px;
+      border-radius: 2px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .disclaimer-box strong {
+      font-family: var(--font-mono);
+      color: var(--crimson);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .footer-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    /* SVG Draw Animation */
+    .animate-draw {
+      stroke-dasharray: 2000;
+      stroke-dashoffset: 2000;
+      animation: draw-line 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes draw-line {
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Responsive */
+    @media (max-width: 1120px) {
+      .hero-grid,
+      .charts-grid,
+      .mitigation-grid {
+        grid-template-columns: 1fr;
+      }
+      .arch-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .tiers-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links {
+        display: none;
+      }
+      .hero-specs-strip {
+        grid-template-columns: 1fr;
+      }
+      .hero-bento {
+        grid-template-columns: 1fr;
+      }
+      .region-kpi-row {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .arch-grid {
+        grid-template-columns: 1fr;
+      }
+      .footer-meta {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP STATUS BAR -->
+  <header class="top-bar-wrapper">
+    <div class="top-status-bar">
+      <a href="#top" class="brand-mark">
+        <span class="brand-icon">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <rect x="1" y="1" width="10" height="10" stroke="#ff1e42" stroke-width="1.5"/>
+            <rect x="4" y="4" width="4" height="4" fill="#ff1e42"/>
+          </svg>
+        </span>
+        <span>EX-SY VPN // OVERVIEW</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Навигация по разделам">
+        <a href="#about">[01] О ПРОЕКТЕ</a>
+        <a href="#telemetry">[02] ТЕЛЕМЕТРИЯ</a>
+        <a href="#architecture">[03] АРХИТЕКТУРА</a>
+        <a href="#nodes">[04] УЗЛЫ</a>
+        <a href="#tiers">[05] ТАРИФЫ</a>
+      </nav>
+
+      <div class="status-meta-group">
+        <div class="status-chip">
+          <span>PROTOCOL:</span>
+          <strong>EX-WIRE v3</strong>
+        </div>
+        <div class="status-chip operational">
+          <span class="led-crimson"></span>
+          <span>INFRASTRUCTURE: <strong>OPERATIONAL</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIVE TICKER -->
+    <div class="ticker-bar" aria-label="Сводка телеметрии сети">
+      <div class="ticker-track">
+        <span class="ticker-item">АКТИВНЫХ ПОЛЬЗОВАТЕЛЕЙ: <span class="val" id="ticker-users">142,894</span></span>
+        <span class="ticker-sep">//</span>
+        <span class="ticker-item">СОВОКУПНАЯ ПРОПУСКНАЯ СПОСОБНОСТЬ: <span class="val" id="ticker-bw">1.84 Tbps</span></span>
+        <span class="ticker-sep">//</span>
+        <span class="ticker-item">СРЕДНЯЯ ЗАДЕРЖКА (GLOBAL): <span class="val" id="ticker-ping">19.4 ms</span></span>
+        <span class="ticker-sep">//</span>
+        <span class="ticker-item">ПОТЕРЯ ПАКЕТОВ: <span class="val">0.00%</span></span>
+        <span class="ticker-sep">//</span>
+        <span class="ticker-item">RAM-ONLY РЕЖИМ: <span class="val">100% КЛАСТЕРОВ</span></span>
+        <span class="ticker-sep">//</span>
+        <span class="ticker-item">ЗАБЛОКИРОВАНО ТРЕКЕРОВ (30Д): <span class="val">18,492,140</span></span>
+        <span class="ticker-sep">//</span>
+        <span class="ticker-item">ПОСЛЕДНИЙ АУДИТ ЯДРА: <span class="val">PASS (SHA-256 VERIFIED)</span></span>
+        <span class="ticker-sep">//</span>
+        <span class="ticker-item">ЛОГИРОВАНИЕ МЕТАДАННЫХ: <span class="val">0 BYTES</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- SECTION 1: HERO + GLOBAL STATS -->
+    <section id="about" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-kicker"><span class="led-crimson"></span> SYS.MODULE // 01 — PROJECT MANIFEST</div>
+            <h1 class="section-title">О ПРОЕКТЕ EX-SY VPN</h1>
+          </div>
+          <div class="section-tag">TELEMETRY_MODE: PUBLIC_OVERVIEW</div>
+        </div>
+
+        <div class="hero-grid">
+          <!-- Left: Manifesto -->
+          <div class="tui-panel tui-corners hero-left">
+            <div>
+              <div class="hero-badge">
+                <span class="led-crimson"></span>
+                ZERO-KNOWLEDGE ENCRYPTION MESH
+              </div>
+              <h2 class="hero-title">
+                НЕЗАВИСИМАЯ СЕТЬ ШИФРОВАНИЯ <span class="accent">БЕЗ ЦИФРОВОГО СЛЕДА</span>
+              </h2>
+              <p class="hero-manifesto">
+                <strong>Ex-sy VPN</strong> — распределённая криптографическая инфраструктура нового поколения, спроектированная для полной изоляции трафика от систем глубинного анализа пакетов (DPI) и корпоративной телеметрии.
+              </p>
+              <p class="hero-manifesto" style="margin-bottom: 0;">
+                В отличие от классических VPN-провайдеров, сеть работает на базе бездисковых узлов в оперативной памяти под управлением собственного протокола <strong>EX-WIRE v3</strong>. Ни один пакет, IP-адрес или DNS-запрос технически не может быть записан на постоянный носитель.
+              </p>
+            </div>
+
+            <div class="hero-specs-strip">
+              <div class="spec-mini">
+                <div class="spec-mini-label">ШИФРОВАНИЕ</div>
+                <div class="spec-mini-val">ChaCha20 + Kyber-1024</div>
+              </div>
+              <div class="spec-mini">
+                <div class="spec-mini-label">ДИСКОВОЕ ПРОСТРАНСТВО</div>
+                <div class="spec-mini-val">0 GB (Pure RAMFS)</div>
+              </div>
+              <div class="spec-mini">
+                <div class="spec-mini-label">ЮРИСДИКЦИЯ ЯДРА</div>
+                <div class="spec-mini-val">Децентрализованный DAO</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Bento Global Statistics -->
+          <div class="hero-bento">
+            <div class="tui-panel tui-corners bento-hero-stat">
+              <div class="bento-header-row">
+                <span class="bento-label">АКТИВНЫЕ ПОЛЬЗОВАТЕЛИ СЕТИ (LIVE TELEMETRY)</span>
+                <span class="growth-pill">+18.4% ЗА МЕСЯЦ</span>
+              </div>
+              <div class="hero-counter-row">
+                <div class="hero-counter-num" id="live-user-counter">142,894</div>
+                <div class="hero-counter-sub">
+                  <span class="led-crimson"></span>
+                  <span>+14 за последнюю минуту</span>
+                </div>
+              </div>
+              <div class="mini-bars-strip" id="hero-spark-bars" aria-hidden="true"></div>
+            </div>
+
+            <div class="tui-panel bento-metric-card">
+              <div class="bento-label">ГЕОГРАФИЯ ИНФРАСТРУКТУРЫ</div>
+              <div class="bento-metric-val"><span class="accent">48</span> ЛОКАЦИЙ</div>
+              <div class="bento-metric-desc">В 32 странах мира (Tier-3/Tier-4 ЦОД)</div>
+            </div>
+
+            <div class="tui-panel bento-metric-card">
+              <div class="bento-label">ОТКАЗОУСТОЙЧИВОСТЬ КЛАСТЕРА</div>
+              <div class="bento-metric-val"><span class="accent">99.98</span>% АПТАЙМ</div>
+              <div class="bento-metric-desc">Автоматический BGP-фейловер за &lt;120ms</div>
+            </div>
+
+            <div class="tui-panel bento-metric-card">
+              <div class="bento-label">ПОЛИТИКА ХРАНЕНИЯ ДАННЫХ</div>
+              <div class="bento-metric-val"><span class="accent">0 БАЙТ</span> ЛОГОВ</div>
+              <div class="bento-metric-desc">Подтверждено независимым аудитом кода</div>
+            </div>
+
+            <div class="tui-panel bento-metric-card">
+              <div class="bento-label">СОВОКУПНАЯ ЁМКОСТЬ</div>
+              <div class="bento-metric-val"><span class="accent">2.4</span> Tbps</div>
+              <div class="bento-metric-desc">Выделенные каналы 10/40 Gbps на узел</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: ANALYTICS & CHARTS -->
+    <section id="telemetry" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-kicker"><span class="led-crimson"></span> SYS.MODULE // 02 — ANALYTICS ENGINE</div>
+            <h2 class="section-title">NETWORK TELEMETRY &amp; GROWTH</h2>
+          </div>
+          <div class="section-tag">WINDOW: LAST_12_MONTHS / 30D_REALTIME</div>
+        </div>
+
+        <div class="charts-grid">
+          <!-- Chart 1: User Base Growth -->
+          <div class="tui-panel tui-corners chart-card">
+            <div class="chart-toolbar">
+              <div>
+                <div class="chart-title">ДИНАМИКА РОСТА АУДИТОРИИ EX-SY VPN</div>
+                <div class="chart-subtitle">Агрегация активных сессий по месяцам (ДЕК 2025 — НОЯ 2026)</div>
+              </div>
+              <div class="tab-group" role="tablist" aria-label="Тип графика роста">
+                <button class="tab-btn active" data-growth-mode="line" onclick="setGrowthMode('line')">ЛИНЕЙНЫЙ</button>
+                <button class="tab-btn" data-growth-mode="bar" onclick="setGrowthMode('bar')">СТОЛБЧАТЫЙ</button>
+              </div>
+            </div>
+
+            <div class="svg-container" id="growth-chart-wrap">
+              <svg id="growth-svg" viewBox="0 0 680 280" width="100%" height="auto" aria-label="График роста базы пользователей"></svg>
+              <div class="chart-tooltip" id="growth-tooltip"></div>
+            </div>
+          </div>
+
+          <!-- Chart 2: Regional Throughput & Latency -->
+          <div class="tui-panel tui-corners chart-card">
+            <div class="chart-toolbar">
+              <div>
+                <div class="chart-title">ПРОПУСКНАЯ СПОСОБНОСТЬ И ЗАДЕРЖКА</div>
+                <div class="chart-subtitle">Суточный профиль нагрузки (Gbps) и среднего пинга (ms)</div>
+              </div>
+              <div class="tab-group" role="tablist" aria-label="Регионы сети">
+                <button class="tab-btn active" data-region="eu" onclick="setRegionTab('eu')">ЕВРОПА</button>
+                <button class="tab-btn" data-region="as" onclick="setRegionTab('as')">АЗИЯ</button>
+                <button class="tab-btn" data-region="us" onclick="setRegionTab('us')">АМЕРИКА</button>
+              </div>
+            </div>
+
+            <div class="region-kpi-row" id="region-kpis">
+              <div class="region-kpi">
+                <div class="region-kpi-label">ПИК ТРАФИКА</div>
+                <div class="region-kpi-val red" id="kpi-peak">840 Gbps</div>
+              </div>
+              <div class="region-kpi">
+                <div class="region-kpi-label">СРЕДНИЙ ПИНГ</div>
+                <div class="region-kpi-val" id="kpi-ping">12.4 ms</div>
+              </div>
+              <div class="region-kpi">
+                <div class="region-kpi-label">ДЖИТТЕР</div>
+                <div class="region-kpi-val" id="kpi-jitter">0.8 ms</div>
+              </div>
+              <div class="region-kpi">
+                <div class="region-kpi-label">АКТИВНЫЕ УЗЛЫ</div>
+                <div class="region-kpi-val" id="kpi-nodes">142</div>
+              </div>
+            </div>
+
+            <div class="svg-container" id="region-chart-wrap">
+              <svg id="region-svg" viewBox="0 0 560 205" width="100%" height="auto" aria-label="График задержки и трафика по регионам"></svg>
+              <div class="chart-tooltip" id="region-tooltip"></div>
+            </div>
+          </div>
+
+          <!-- Chart 3: Blocked Trackers & DNS Leaks (30 Days) -->
+          <div class="tui-panel tui-corners chart-card full-span">
+            <div class="chart-toolbar">
+              <div>
+                <div class="chart-title">НЕЙТРАЛИЗАЦИЯ УГРОЗ И УТЕЧЕК ЗА 30 ДНЕЙ</div>
+                <div class="chart-subtitle">Статистика встроенного фильтра EX-SHIELD на уровне ядра DNS/Packet-Inspector</div>
+              </div>
+              <div class="section-tag">DNS_LEAK_GUARD: ENFORCED // IPV6_TUNNEL_LOCK: ON</div>
+            </div>
+
+            <div class="mitigation-grid">
+              <div class="mitigation-summary">
+                <div class="mitigation-big">
+                  <div class="bento-label">ВСЕГО ЗАБЛОКИРОВАНО ЗА 30 ДНЕЙ</div>
+                  <div class="mitigation-big-num">18,905,020</div>
+                  <div class="bento-metric-desc">Включая 412,880 предотвращённых попыток утечки DNS и WebRTC</div>
+                </div>
+                <div class="hero-specs-strip" style="padding-top: 0; border-top: none; grid-template-columns: repeat(2, 1fr);">
+                  <div class="spec-mini">
+                    <div class="spec-mini-label">УТЕЧЕК DNS ДОПУЩЕНО</div>
+                    <div class="spec-mini-val" style="color: var(--crimson);">0 (0.000%)</div>
+                  </div>
+                  <div class="spec-mini">
+                    <div class="spec-mini-label">СРЕДНЕЕ ВРЕМЯ ОТКЛИКА DNS</div>
+                    <div class="spec-mini-val">1.9 ms (Anycast)</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mitigation-bars" id="mitigation-bars">
+                <div>
+                  <div class="bar-item-head">
+                    <span class="name">[01] РЕКЛАМНЫЕ ТРЕКЕРЫ И ТЕЛЕМЕТРИЯ</span>
+                    <span class="num">11,420,510 (60.4%)</span>
+                  </div>
+                  <div class="bar-track"><div class="bar-fill" data-width="88%"></div></div>
+                </div>
+
+                <div>
+                  <div class="bar-item-head">
+                    <span class="name">[02] СКРИПТЫ ЦИФРОВОГО ОТПЕЧАТКА (FINGERPRINTING)</span>
+                    <span class="num">4,812,300 (25.5%)</span>
+                  </div>
+                  <div class="bar-track"><div class="bar-fill" data-width="58%"></div></div>
+                </div>
+
+                <div>
+                  <div class="bar-item-head">
+                    <span class="name">[03] ВРЕДОНОСНЫЕ C2-ДОМЕНЫ И ФИШИНГ</span>
+                    <span class="num">2,259,330 (11.9%)</span>
+                  </div>
+                  <div class="bar-track"><div class="bar-fill" data-width="34%"></div></div>
+                </div>
+
+                <div>
+                  <div class="bar-item-head">
+                    <span class="name">[04] ПРЕДОТВРАЩЁННЫЕ УТЕЧКИ DNS / STUN / WEBRTC</span>
+                    <span class="num">412,880 (2.2%)</span>
+                  </div>
+                  <div class="bar-track"><div class="bar-fill" data-width="18%"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: ARCHITECTURE & TECH -->
+    <section id="architecture" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-kicker"><span class="led-crimson"></span> SYS.MODULE // 03 — CORE ARCHITECTURE</div>
+            <h2 class="section-title">КАК УСТРОЕН EX-SY VPN</h2>
+          </div>
+          <div class="section-tag">CRYPTO_SPEC: REV_3.4.2</div>
+        </div>
+
+        <div class="arch-grid">
+          <!-- Card 1 -->
+          <article class="tui-panel tui-corners arch-card">
+            <div>
+              <div class="arch-top">
+                <span class="arch-idx">ARCH // 01</span>
+                <span class="led-crimson"></span>
+              </div>
+              <h3 class="arch-title">RAM-Only архитектура</h3>
+              <p class="arch-desc">
+                Серверы Ex-sy VPN физически не оснащаются HDD или NVMe-накопителями. Операционная система и таблицы маршрутизации загружаются по защищённому PXE-образу напрямую в энергозависимую память DDR5 ECC. При отключении питания все данные мгновенно исчезают.
+              </p>
+            </div>
+            <ul class="arch-tech-list">
+              <li><span>Файловая система:</span> <strong>tmpfs / squashfs</strong></li>
+              <li><span>Загрузка образа:</span> <strong>Signed PXE Boot</strong></li>
+              <li><span>Персистентность:</span> <strong>0.00 MB</strong></li>
+            </ul>
+          </article>
+
+          <!-- Card 2 -->
+          <article class="tui-panel tui-corners arch-card">
+            <div>
+              <div class="arch-top">
+                <span class="arch-idx">ARCH // 02</span>
+                <span class="led-crimson"></span>
+              </div>
+              <h3 class="arch-title">Протокол EX-WIRE v3</h3>
+              <p class="arch-desc">
+                Собственный транспортный протокол поверх UDP/QUIC с динамической обфускацией заголовков. Пакеты маскируются под легитимный HTTPS-трафик (TLS 1.3), дополняются случайным паддингом и используют постквантовый обмен ключами.
+              </p>
+            </div>
+            <ul class="arch-tech-list">
+              <li><span>Потоковый шифр:</span> <strong>XChaCha20-Poly1305</strong></li>
+              <li><span>Обмен ключами:</span> <strong>X25519 + Kyber-1024</strong></li>
+              <li><span>Ротация сессии:</span> <strong>Каждые 120 сек</strong></li>
+            </ul>
+          </article>
+
+          <!-- Card 3 -->
+          <article class="tui-panel tui-corners arch-card">
+            <div>
+              <div class="arch-top">
+                <span class="arch-idx">ARCH // 03</span>
+                <span class="led-crimson"></span>
+              </div>
+              <h3 class="arch-title">Независимый аудит безопасности</h3>
+              <p class="arch-desc">
+                Исходный код серверных узлов и криптографических модулей EX-WIRE v3 проходит ежеквартальную проверку независимыми лабораториями. Используются воспроизводимые сборки (Deterministic Builds) с публичной верификацией хеш-сумм.
+              </p>
+            </div>
+            <ul class="arch-tech-list">
+              <li><span>Последняя проверка:</span> <strong>ОКТ 2026 (0 Crit)</strong></li>
+              <li><span>Верификация:</span> <strong>Reproducible SHA-256</strong></li>
+              <li><span>Отчёт о логах:</span> <strong>Zero-Log Verified</strong></li>
+            </ul>
+          </article>
+
+          <!-- Card 4 -->
+          <article class="tui-panel tui-corners arch-card">
+            <div>
+              <div class="arch-top">
+                <span class="arch-idx">ARCH // 04</span>
+                <span class="led-crimson"></span>
+              </div>
+              <h3 class="arch-title">География дата-центров</h3>
+              <p class="arch-desc">
+                Вся сеть развёрнута исключительно на выделенном bare-metal оборудовании в сертифицированных площадках Tier-3 и Tier-4 без использования виртуальных облачных посредников. Узлы объединены приватной оптической магистралью с собственным Anycast BGP.
+              </p>
+            </div>
+            <ul class="arch-tech-list">
+              <li><span>Уровень ЦОД:</span> <strong>Tier-3 / Tier-4</strong></li>
+              <li><span>Аплинки узлов:</span> <strong>10G / 40G Dedicated</strong></li>
+              <li><span>Маршрутизация:</span> <strong>Own AS + Anycast</strong></li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: GLOBAL NODE REGISTRY -->
+    <section id="nodes" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-kicker"><span class="led-crimson"></span> SYS.MODULE // 04 — INFRASTRUCTURE MATRIX</div>
+            <h2 class="section-title">GLOBAL NODE REGISTRY</h2>
+          </div>
+          <div class="section-tag">MODE: TELEMETRY_READ_ONLY</div>
+        </div>
+
+        <div class="tui-panel tui-corners">
+          <div class="table-controls">
+            <div class="tab-group" role="tablist" aria-label="Фильтр локаций по региону">
+              <button class="tab-btn active" data-node-filter="ALL" onclick="filterNodes('ALL')">ВСЕ (12)</button>
+              <button class="tab-btn" data-node-filter="EU" onclick="filterNodes('EU')">ЕВРОПА</button>
+              <button class="tab-btn" data-node-filter="AS" onclick="filterNodes('AS')">АЗИЯ</button>
+              <button class="tab-btn" data-node-filter="NA" onclick="filterNodes('NA')">АМЕРИКА</button>
+            </div>
+
+            <div class="search-box">
+              <span>&gt;</span>
+              <input type="text" id="node-search" placeholder="FILTER_BY_COUNTRY_OR_DC..." oninput="renderNodesTable()" aria-label="Поиск по стране или дата-центру" />
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="registry-table">
+              <thead>
+                <tr>
+                  <th onclick="sortNodes('country')">СТРАНА / ЛОКАЦИЯ ↕</th>
+                  <th onclick="sortNodes('dc')">ДАТА-ЦЕНТР / КЛАСТЕР ↕</th>
+                  <th onclick="sortNodes('servers')">СЕРВЕРОВ ↕</th>
+                  <th onclick="sortNodes('bandwidth')">КАНАЛ ↕</th>
+                  <th onclick="sortNodes('ping')">СР. ПИНГ ↕</th>
+                  <th onclick="sortNodes('load')">ТЕКУЩАЯ НАГРУЗКА ↕</th>
+                  <th>СТАТУС УЗЛА</th>
+                </tr>
+              </thead>
+              <tbody id="nodes-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: ACCESS TIERS -->
+    <section id="tiers" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-kicker"><span class="led-crimson"></span> SYS.MODULE // 05 — LICENSING &amp; QUOTAS</div>
+            <h2 class="section-title">ACCESS TIERS</h2>
+          </div>
+          <div class="section-tag">PAYMENT: CRYPTO / XMR / BTC / CARD</div>
+        </div>
+
+        <div class="tiers-grid">
+          <!-- Tier 1 -->
+          <div class="tui-panel tui-corners tier-card">
+            <div>
+              <div class="tier-head">
+                <span class="tier-name">BASIC_NODE</span>
+                <span class="tier-badge">TIER // 01</span>
+              </div>
+              <div class="tier-price">$4.90 <span>/ МЕСЯЦ</span></div>
+              <p class="tier-desc">
+                Базовый уровень криптографической изоляции для персональных рабочих станций и мобильных терминалов.
+              </p>
+              <ul class="tier-features">
+                <li>До 3 одновременных устройств</li>
+                <li>Доступ к 24 локациям (10 Gbps каналы)</li>
+                <li>Протокол EX-WIRE v3 с базовой обфускацией</li>
+                <li>Блокировщик трекеров и DNS-утечек EX-SHIELD</li>
+              </ul>
+            </div>
+            <div class="tier-footer-spec">
+              <span>КВОТА ТРАФИКА:</span>
+              <strong>UNLIMITED // 10G</strong>
+            </div>
+          </div>
+
+          <!-- Tier 2 -->
+          <div class="tui-panel tui-corners tier-card featured">
+            <div>
+              <div class="tier-head">
+                <span class="tier-name">PRO_OPERATOR</span>
+                <span class="tier-badge">RECOMMENDED</span>
+              </div>
+              <div class="tier-price">$9.90 <span>/ МЕСЯЦ</span></div>
+              <p class="tier-desc">
+                Расширенная маршрутизация с каскадными узлами (Multi-Hop) и доступом к высокоскоростным 40G кластерам.
+              </p>
+              <ul class="tier-features">
+                <li>До 8 одновременных устройств</li>
+                <li>Все 48 локаций в 32 странах (до 40 Gbps)</li>
+                <li>Двойное каскадное шифрование Double EX-WIRE</li>
+                <li>Динамический порт-форвардинг и выделенный Anycast DNS</li>
+                <li>Скидка 15% при анонимной оплате в Monero (XMR)</li>
+              </ul>
+            </div>
+            <div class="tier-footer-spec">
+              <span>КВОТА ТРАФИКА:</span>
+              <strong>UNLIMITED // 40G MULTI-HOP</strong>
+            </div>
+          </div>
+
+          <!-- Tier 3 -->
+          <div class="tui-panel tui-corners tier-card">
+            <div>
+              <div class="tier-head">
+                <span class="tier-name">ENTERPRISE_GRID</span>
+                <span class="tier-badge">DEDICATED</span>
+              </div>
+              <div class="tier-price">$29.00 <span>/ МЕСЯЦ</span></div>
+              <p class="tier-desc">
+                Выделенные изолированные RAM-Only сегменты для команд, исследователей и корпоративных шлюзов.
+              </p>
+              <ul class="tier-features">
+                <li>До 25 устройств и шлюзы уровня роутера (BGP/OSPF)</li>
+                <li>Выделенный bare-metal узел без разделения ресурсов</li>
+                <li>Постквантовые ключи Kyber-1024 + аппаратный HSM</li>
+                <li>Приоритетная маршрутизация с SLA 99.99%</li>
+              </ul>
+            </div>
+            <div class="tier-footer-spec">
+              <span>КВОТА ТРАФИКА:</span>
+              <strong>DEDICATED 40G BAREMETAL</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER & DISCLAIMER -->
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="disclaimer-box">
+          <strong>[!] СИСТЕМНЫЙ ДИСКЛЕЙМЕР // CONCEPT SHOWCASE</strong>
+          Ex-sy VPN — полностью вымышленный концепт-проект, созданный для демонстрации информационно-аналитического интерфейса в эстетике Dark Telemetry Dashboard / Mission Control UI. Все показатели активных пользователей, пропускной способности, задержек, дата-центров, аудитов и тарифных планов носят иллюстративный характер и не связаны с реальным VPN-сервисом.
+        </div>
+
+        <div class="footer-meta">
+          <div>EX-SY VPN // TELEMETRY PORTAL v3.4.2</div>
+          <div style="margin-top: 4px;">BUILD_HASH: 9F4A-8C12-EXWIRE-RAMONLY</div>
+          <div style="margin-top: 4px; color: var(--crimson);">STATUS: ALL_SYSTEMS_NOMINAL</div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================
+    // 1. LIVE USER COUNTER & SPARKLINE MICRO-ANIMATION
+    // =========================================================
+    let currentUsers = 142894;
+    const userCounterEl = document.getElementById('live-user-counter');
+    const tickerUsersEl = document.getElementById('ticker-users');
+    const tickerBwEl = document.getElementById('ticker-bw');
+    const tickerPingEl = document.getElementById('ticker-ping');
+    const sparkBarsContainer = document.getElementById('hero-spark-bars');
+
+    const sparkHeights = [32, 38, 36, 44, 49, 46, 55, 62, 58, 68, 72, 70, 79, 84, 82, 91, 95, 100];
+    sparkHeights.forEach(h => {
+      const bar = document.createElement('div');
+      bar.className = 'mini-bar';
+      bar.style.height = h + '%';
+      sparkBarsContainer.appendChild(bar);
+    });
+
+    setInterval(() => {
+      const delta = Math.floor(Math.random() * 5) - 1; // -1 to +3 slight upward drift
+      currentUsers += delta;
+      const formatted = currentUsers.toLocaleString('en-US');
+      userCounterEl.textContent = formatted;
+      tickerUsersEl.textContent = formatted;
+
+      // Subtle telemetry jitter for ticker
+      const bw = (1.82 + Math.random() * 0.08).toFixed(2);
+      const ping = (19.1 + Math.random() * 0.7).toFixed(1);
+      tickerBwEl.textContent = bw + ' Tbps';
+      tickerPingEl.textContent = ping + ' ms';
+
+      // Animate last spark bar
+      const bars = sparkBarsContainer.children;
+      if (bars.length) {
+        const last = bars[bars.length - 1];
+        last.style.height = (88 + Math.floor(Math.random() * 12)) + '%';
+      }
+    }, 2400);
+
+    // =========================================================
+    // 2. USER GROWTH CHART (SVG LINE / BAR + INTERACTIVE TOOLTIP)
+    // =========================================================
+    const growthData = [
+      { month: 'ДЕК', full: 'Декабрь 2025', users: 58400, mom: '+8.2%' },
+      { month: 'ЯНВ', full: 'Январь 2026', users: 64120, mom: '+9.8%' },
+      { month: 'ФЕВ', full: 'Февраль 2026', users: 71300, mom: '+11.2%' },
+      { month: 'МАР', full: 'Март 2026', users: 78950, mom: '+10.7%' },
+      { month: 'АПР', full: 'Апрель 2026', users: 85400, mom: '+8.2%' },
+      { month: 'МАЙ', full: 'Май 2026', users: 92180, mom: '+7.9%' },
+      { month: 'ИЮН', full: 'Июнь 2026', users: 98740, mom: '+7.1%' },
+      { month: 'ИЮЛ', full: 'Июль 2026', users: 106300, mom: '+7.7%' },
+      { month: 'АВГ', full: 'Август 2026', users: 112900, mom: '+6.2%' },
+      { month: 'СЕН', full: 'Сентябрь 2026', users: 120650, mom: '+6.9%' },
+      { month: 'ОКТ', full: 'Октябрь 2026', users: 129400, mom: '+7.3%' },
+      { month: 'НОЯ', full: 'Ноябрь 2026', users: 142894, mom: '+18.4%' }
+    ];
+
+    let growthMode = 'line';
+
+    function setGrowthMode(mode) {
+      growthMode = mode;
+      document.querySelectorAll('[data-growth-mode]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.growthMode === mode);
+      });
+      renderGrowthChart();
+    }
+
+    function renderGrowthChart() {
+      const svg = document.getElementById('growth-svg');
+      const tooltip = document.getElementById('growth-tooltip');
+      const W = 680, H = 280;
+      const pad = { top: 22, right: 20, bottom: 36, left: 54 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const maxVal = 155000;
+      const minVal = 40000;
+
+      const getX = i => pad.left + (i / (growthData.length - 1)) * plotW;
+      const getBarX = i => pad.left + (i + 0.5) * (plotW / growthData.length);
+      const getY = v => pad.top + plotH - ((v - minVal) / (maxVal - minVal)) * plotH;
+
+      let html = `
+        <defs>
+          <linearGradient id="crimsonAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ff1e42" stop-opacity="0.38"/>
+            <stop offset="100%" stop-color="#7f1d1d" stop-opacity="0.02"/>
+          </linearGradient>
+          <filter id="crimsonGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+      `;
+
+      // Horizontal Grid & Y Labels
+      const ticks = [50000, 75000, 100000, 125000, 150000];
+      ticks.forEach(t => {
+        const y = getY(t);
+        html += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#2a1519" stroke-dasharray="3 3" />`;
+        html += `<text x="${pad.left - 10}" y="${y + 4}" text-anchor="end" fill="#6b7280" font-family="JetBrains Mono, monospace" font-size="10">${(t / 1000)}k</text>`;
+      });
+
+      if (growthMode === 'line') {
+        const pts = growthData.map((d, i) => [getX(i), getY(d.users)]);
+        const linePath = pts.map((p, i) => (i === 0 ? `M ${p[0]} ${p[1]}` : `L ${p[0]} ${p[1]}`)).join(' ');
+        const areaPath = `${linePath} L ${pts[pts.length - 1][0]} ${pad.top + plotH} L ${pts[0][0]} ${pad.top + plotH} Z`;
+
+        html += `<path d="${areaPath}" fill="url(#crimsonAreaGrad)" />`;
+        html += `<path d="${linePath}" fill="none" stroke="#ff1e42" stroke-width="2.5" filter="url(#crimsonGlow)" class="animate-draw" />`;
+
+        pts.forEach((p, i) => {
+          const d = growthData[i];
+          html += `<text x="${p[0]}" y="${H - 12}" text-anchor="middle" fill="#6b7280" font-family="JetBrains Mono, monospace" font-size="10">${d.month}</text>`;
+          html += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#050507" stroke="#ff1e42" stroke-width="2" />`;
+          html += `<rect x="${p[0] - 20}" y="${pad.top}" width="40" height="${plotH}" fill="transparent" class="growth-hit" data-idx="${i}" style="cursor:crosshair" />`;
+        });
+      } else {
+        const barW = (plotW / growthData.length) * 0.62;
+        growthData.forEach((d, i) => {
+          const cx = getBarX(i);
+          const x = cx - barW / 2;
+          const y = getY(d.users);
+          const h = pad.top + plotH - y;
+          html += `<text x="${cx}" y="${H - 12}" text-anchor="middle" fill="#6b7280" font-family="JetBrains Mono, monospace" font-size="10">${d.month}</text>`;
+          html += `<rect x="${x}" y="${y}" width="${barW}" height="${h}" fill="#7f1d1d" stroke="#ff1e42" stroke-width="1" />`;
+          html += `<rect x="${x}" y="${y}" width="${barW}" height="3" fill="#ff1e42" />`;
+          html += `<rect x="${x - 6}" y="${pad.top}" width="${barW + 12}" height="${plotH}" fill="transparent" class="growth-hit" data-idx="${i}" style="cursor:crosshair" />`;
+        });
+      }
+
+      svg.innerHTML = html;
+
+      // Tooltip interaction
+      const wrap = document.getElementById('growth-chart-wrap');
+      svg.querySelectorAll('.growth-hit').forEach(el => {
+        el.addEventListener('mouseenter', (e) => {
+          const i = Number(el.dataset.idx);
+          const d = growthData[i];
+          tooltip.innerHTML = `
+            <div style="color:#ff1e42; font-weight:700; margin-bottom:2px;">${d.full}</div>
+            <div>ПОЛЬЗОВАТЕЛИ: <strong>${d.users.toLocaleString('en-US')}</strong></div>
+            <div>ПРИРОСТ MoM: <span style="color:#f87171">${d.mom}</span></div>
+          `;
+          tooltip.classList.add('visible');
+        });
+        el.addEventListener('mousemove', (e) => {
+          const rect = wrap.getBoundingClientRect();
+          const left = Math.min(e.clientX - rect.left + 12, rect.width - 180);
+          const top = Math.max(e.clientY - rect.top - 58, 8);
+          tooltip.style.left = left + 'px';
+          tooltip.style.top = top + 'px';
+        });
+        el.addEventListener('mouseleave', () => {
+          tooltip.classList.remove('visible');
+        });
+      });
+    }
+
+    // =========================================================
+    // 3. REGIONAL THROUGHPUT & LATENCY CHART
+    // =========================================================
+    const regionData = {
+      eu: {
+        peak: '840 Gbps',
+        ping: '12.4 ms',
+        jitter: '0.8 ms',
+        nodes: '142',
+        hours: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', '23:59'],
+        bw: [390, 260, 480, 670, 740, 840, 610],
+        latency: [10.8, 10.2, 11.9, 12.8, 13.4, 14.1, 11.7]
+      },
+      as: {
+        peak: '615 Gbps',
+        ping: '24.8 ms',
+        jitter: '1.4 ms',
+        nodes: '86',
+        hours: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', '23:59'],
+        bw: [310, 420, 560, 615, 540, 490, 360],
+        latency: [22.1, 23.4, 25.9, 27.2, 25.0, 24.1, 22.8]
+      },
+      us: {
+        peak: '530 Gbps',
+        ping: '18.6 ms',
+        jitter: '1.1 ms',
+        nodes: '98',
+        hours: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', '23:59'],
+        bw: [440, 310, 220, 380, 490, 530, 470],
+        latency: [18.9, 17.5, 16.4, 18.2, 19.6, 20.4, 19.1]
+      }
+    };
+
+    let activeRegion = 'eu';
+
+    function setRegionTab(region) {
+      activeRegion = region;
+      document.querySelectorAll('[data-region]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.region === region);
+      });
+      const r = regionData[region];
+      document.getElementById('kpi-peak').textContent = r.peak;
+      document.getElementById('kpi-ping').textContent = r.ping;
+      document.getElementById('kpi-jitter').textContent = r.jitter;
+      document.getElementById('kpi-nodes').textContent = r.nodes;
+      renderRegionChart();
+    }
+
+    function renderRegionChart() {
+      const svg = document.getElementById('region-svg');
+      const tooltip = document.getElementById('region-tooltip');
+      const r = regionData[activeRegion];
+      const W = 560, H = 205;
+      const pad = { top: 20, right: 44, bottom: 32, left: 46 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const maxBw = 950;
+      const maxPing = 35;
+
+      const getX = i => pad.left + (i / (r.hours.length - 1)) * plotW;
+      const getBwY = v => pad.top + plotH - (v / maxBw) * plotH;
+      const getPingY = v => pad.top + plotH - (v / maxPing) * plotH;
+
+      let html = `
+        <defs>
+          <linearGradient id="bwGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ff1e42" stop-opacity="0.32"/>
+            <stop offset="100%" stop-color="#7f1d1d" stop-opacity="0.04"/>
+          </linearGradient>
+        </defs>
+      `;
+
+      // Grid lines
+      [0, 300, 600, 900].forEach(v => {
+        const y = getBwY(v);
+        html += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#2a1519" stroke-dasharray="3 3" />`;
+        html += `<text x="${pad.left - 8}" y="${y + 3}" text-anchor="end" fill="#6b7280" font-family="JetBrains Mono, monospace" font-size="9">${v}G</text>`;
+      });
+
+      // Right axis labels for ms
+      [10, 20, 30].forEach(ms => {
+        const y = getPingY(ms);
+        html += `<text x="${W - pad.right + 8}" y="${y + 3}" text-anchor="start" fill="#f87171" font-family="JetBrains Mono, monospace" font-size="9">${ms}ms</text>`;
+      });
+
+      // Bandwidth Bars
+      const barW = 28;
+      r.bw.forEach((v, i) => {
+        const cx = getX(i);
+        const y = getBwY(v);
+        const h = pad.top + plotH - y;
+        html += `<rect x="${cx - barW / 2}" y="${y}" width="${barW}" height="${h}" fill="url(#bwGrad)" stroke="#451a22" stroke-width="1" />`;
+        html += `<text x="${cx}" y="${H - 10}" text-anchor="middle" fill="#6b7280" font-family="JetBrains Mono, monospace" font-size="9">${r.hours[i]}</text>`;
+      });
+
+      // Latency Line
+      const pingPts = r.latency.map((v, i) => [getX(i), getPingY(v)]);
+      const pingPath = pingPts.map((p, i) => (i === 0 ? `M ${p[0]} ${p[1]}` : `L ${p[0]} ${p[1]}`)).join(' ');
+      html += `<path d="${pingPath}" fill="none" stroke="#ff1e42" stroke-width="2.2" class="animate-draw" />`;
+
+      pingPts.forEach((p, i) => {
+        html += `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#050507" stroke="#f87171" stroke-width="2" />`;
+        html += `<rect x="${p[0] - 24}" y="${pad.top}" width="48" height="${plotH}" fill="transparent" class="reg-hit" data-idx="${i}" style="cursor:crosshair" />`;
+      });
+
+      svg.innerHTML = html;
+
+      const wrap = document.getElementById('region-chart-wrap');
+      svg.querySelectorAll('.reg-hit').forEach(el => {
+        el.addEventListener('mouseenter', () => {
+          const i = Number(el.dataset.idx);
+          tooltip.innerHTML = `
+            <div style="color:#ff1e42; font-weight:700;">UTC ${r.hours[i]}</div>
+            <div>НАГРУЗКА: <strong>${r.bw[i]} Gbps</strong></div>
+            <div>ЗАДЕРЖКА: <span style="color:#f87171">${r.latency[i]} ms</span></div>
+          `;
+          tooltip.classList.add('visible');
+        });
+        el.addEventListener('mousemove', (e) => {
+          const rect = wrap.getBoundingClientRect();
+          const left = Math.min(e.clientX - rect.left + 12, rect.width - 150);
+          const top = Math.max(e.clientY - rect.top - 58, 8);
+          tooltip.style.left = left + 'px';
+          tooltip.style.top = top + 'px';
+        });
+        el.addEventListener('mouseleave', () => {
+          tooltip.classList.remove('visible');
+        });
+      });
+    }
+
+    // =========================================================
+    // 4. ANIMATE 30D THREAT MITIGATION BARS ON LOAD / SCROLL
+    // =========================================================
+    function animateMitigationBars() {
+      document.querySelectorAll('.bar-fill').forEach(bar => {
+        bar.style.width = bar.dataset.width;
+      });
+    }
+
+    // =========================================================
+    // 5. GLOBAL NODE REGISTRY TABLE (FILTER + SORT)
+    // =========================================================
+    const nodesData = [
+      { region: 'EU', country: 'Швейцария (Цюрих)', dc: 'ZRH-CORE-01 // Tier-4', servers: 24, bandwidth: 40, ping: 11, load: 34 },
+      { region: 'EU', country: 'Нидерланды (Амстердам)', dc: 'AMS-IX-04 // Tier-4', servers: 36, bandwidth: 40, ping: 9, load: 58 },
+      { region: 'EU', country: 'Германия (Франкфурт)', dc: 'FRA-DECIX-02 // Tier-4', servers: 42, bandwidth: 40, ping: 10, load: 64 },
+      { region: 'EU', country: 'Финляндия (Хельсинки)', dc: 'HEL-NORD-01 // Tier-3', servers: 18, bandwidth: 10, ping: 14, load: 29 },
+      { region: 'EU', country: 'Швеция (Стокгольм)', dc: 'STO-RAM-03 // Tier-3', servers: 22, bandwidth: 40, ping: 15, load: 41 },
+      { region: 'EU', country: 'Исландия (Рейкьявик)', dc: 'KEF-BUNK-01 // Tier-3', servers: 12, bandwidth: 10, ping: 26, load: 19 },
+      { region: 'AS', country: 'Сингапур', dc: 'SIN-EQUINIX-02 // Tier-4', servers: 28, bandwidth: 40, ping: 22, load: 61 },
+      { region: 'AS', country: 'Япония (Токио)', dc: 'TYO-EDGE-05 // Tier-4', servers: 32, bandwidth: 40, ping: 24, load: 52 },
+      { region: 'AS', country: 'Южная Корея (Сеул)', dc: 'ICN-CORE-01 // Tier-3', servers: 16, bandwidth: 10, ping: 29, load: 37 },
+      { region: 'NA', country: 'США (Нью-Йорк)', dc: 'NYC-METRO-07 // Tier-4', servers: 44, bandwidth: 40, ping: 17, load: 67 },
+      { region: 'NA', country: 'Канада (Торонто)', dc: 'YYZ-NORTH-02 // Tier-3', servers: 20, bandwidth: 10, ping: 21, load: 44 },
+      { region: 'NA', country: 'США (Сиэтл)', dc: 'SEA-PAC-01 // Tier-3', servers: 18, bandwidth: 40, ping: 23, load: 38 }
+    ];
+
+    let nodeFilter = 'ALL';
+    let sortKey = 'servers';
+    let sortAsc = false;
+
+    function filterNodes(region) {
+      nodeFilter = region;
+      document.querySelectorAll('[data-node-filter]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.nodeFilter === region);
+      });
+      renderNodesTable();
+    }
+
+    function sortNodes(key) {
+      if (sortKey === key) {
+        sortAsc = !sortAsc;
+      } else {
+        sortKey = key;
+        sortAsc = true;
+      }
+      renderNodesTable();
+    }
+
+    function renderNodesTable() {
+      const tbody = document.getElementById('nodes-tbody');
+      const query = document.getElementById('node-search').value.trim().toLowerCase();
+
+      const filtered = nodesData
+        .filter(n => nodeFilter === 'ALL' || n.region === nodeFilter)
+        .filter(n => n.country.toLowerCase().includes(query) || n.dc.toLowerCase().includes(query))
+        .sort((a, b) => {
+          const valA = a[sortKey];
+          const valB = b[sortKey];
+          if (typeof valA === 'string') {
+            return sortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+          }
+          return sortAsc ? valA - valB : valB - valA;
+        });
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:28px; color:#6b7280;">УЗЛЫ ПО ЗАПРОСУ НЕ НАЙДЕНЫ // TRY_ANOTHER_FILTER</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(n => `
+        <tr>
+          <td class="node-country">${n.country}</td>
+          <td class="node-dc">${n.dc}</td>
+          <td><strong style="color:#e5e7eb">${n.servers}</strong> <span style="color:#6b7280">NODES</span></td>
+          <td><span style="color:#f87171">${n.bandwidth} Gbps</span></td>
+          <td>${n.ping} ms</td>
+          <td>
+            <div class="load-cell">
+              <div class="load-bar"><div class="load-fill" style="width:${n.load}%; opacity:${0.45 + n.load / 150};"></div></div>
+              <span style="width:34px; text-align:right; color:${n.load > 60 ? '#ff1e42' : '#e5e7eb'}">${n.load}%</span>
+            </div>
+          </td>
+          <td>
+            <span class="status-badge">
+              <span class="led-crimson" style="width:5px;height:5px;"></span>
+              ONLINE
+            </span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Initialize everything on DOM ready
+    window.addEventListener('DOMContentLoaded', () => {
+      renderGrowthChart();
+      renderRegionChart();
+      renderNodesTable();
+      setTimeout(animateMitigationBars, 250);
+    });
+  </script>
+</body>
+</html>
